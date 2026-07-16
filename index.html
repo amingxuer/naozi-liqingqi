@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>脑子理清器</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  background: #fff; color: #1a1a1a; line-height: 1.6;
+  min-height: 100vh;
+}
+header {
+  text-align: center; padding: 48px 20px 36px; border-bottom: 1px solid #eee;
+}
+header .logo { font-size: 52px; display: block; margin-bottom: 8px; }
+header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+header p { font-size: 14px; color: #999; margin-top: 6px; }
+.container { max-width: 640px; margin: 0 auto; padding: 24px 20px 60px; }
+.section { margin-bottom: 28px; }
+.label { font-size: 13px; font-weight: 600; color: #999; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+textarea {
+  width: 100%; padding: 16px; border: 1.5px solid #e0e0e0; border-radius: 12px;
+  font-size: 15px; font-family: inherit; line-height: 1.7; resize: vertical;
+  outline: none; transition: border-color 0.2s; background: #fff;
+}
+textarea:focus { border-color: #1a1a1a; }
+textarea::placeholder { color: #bbb; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 14px 28px; border: none; border-radius: 12px; font-size: 15px;
+  font-weight: 600; cursor: pointer; transition: all 0.15s;
+  background: #1a1a1a; color: #fff; width: 100%;
+}
+.btn:hover { opacity: 0.85; }
+.btn:active { transform: scale(0.97); }
+.btn-outline { background: transparent; border: 1.5px solid #1a1a1a; color: #1a1a1a; }
+.btn-outline:hover { background: #f7f7f7; }
+.btn-sm { padding: 8px 16px; font-size: 13px; width: auto; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.card {
+  background: #f7f7f7; border-radius: 12px; padding: 20px; margin-bottom: 12px;
+}
+.card-white { background: #fff; border: 1px solid #eee; }
+.tag {
+  display: inline-block; padding: 3px 10px; border-radius: 6px;
+  font-size: 12px; font-weight: 500; background: #e8e8e8; color: #666;
+}
+.cat-section { margin-bottom: 16px; }
+.cat-section:last-child { margin-bottom: 0; }
+.cat-header { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.cat-items { list-style: none; }
+.cat-items li {
+  padding: 8px 12px; margin-bottom: 4px; border-radius: 8px;
+  font-size: 14px; background: #fff; border: 1px solid #eee;
+}
+.cat-summary { font-size: 13px; color: #888; margin-bottom: 8px; }
+.action-col { margin-bottom: 14px; }
+.action-col:last-child { margin-bottom: 0; }
+.action-col h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.action-item {
+  padding: 10px 14px; margin-bottom: 4px; border-radius: 8px;
+  font-size: 14px; background: #fff; border: 1px solid #eee;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.action-item .time { font-size: 12px; color: #999; background: #f0f0f0; padding: 2px 8px; border-radius: 4px; }
+.phase { margin-bottom: 16px; }
+.phase:last-child { margin-bottom: 0; }
+.phase-title {
+  font-size: 15px; font-weight: 700; margin-bottom: 4px;
+  display: flex; align-items: center; gap: 8px;
+}
+.phase-timeline { font-size: 13px; color: #999; margin-bottom: 10px; }
+.step-item {
+  padding: 12px 14px; margin-bottom: 4px; border-radius: 8px;
+  background: #fff; border: 1px solid #eee;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.step-item input[type="checkbox"] {
+  width: 18px; height: 18px; accent-color: #1a1a1a; margin-top: 2px; cursor: pointer; flex-shrink: 0;
+}
+.step-body { flex: 1; }
+.step-body .step-day { font-size: 12px; font-weight: 600; color: #999; }
+.step-body .step-task { font-size: 14px; font-weight: 500; }
+.step-body .step-detail { font-size: 13px; color: #888; margin-top: 2px; }
+.step-meta { display: flex; gap: 6px; margin-top: 4px; }
+.step-meta .meta { font-size: 11px; color: #999; background: #f0f0f0; padding: 2px 8px; border-radius: 4px; }
+.step-item.done .step-task { text-decoration: line-through; color: #bbb; }
+.progress-bar {
+  width: 100%; height: 6px; background: #e8e8e8; border-radius: 3px; margin: 12px 0; overflow: hidden;
+}
+.progress-bar .fill {
+  height: 100%; background: #1a1a1a; border-radius: 3px; transition: width 0.4s ease;
+}
+.progress-text { font-size: 13px; color: #888; text-align: center; }
+.hidden { display: none !important; }
+#resultArea { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.demo-bar {
+  background: #f7f7f7; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.demo-bar p { font-size: 13px; color: #888; flex: 1; }
+.demo-tabs {
+  display: flex; gap: 0; border-bottom: 1px solid #e0e0e0; margin-bottom: 16px;
+}
+.demo-tab {
+  padding: 10px 18px; font-size: 13px; font-weight: 500; cursor: pointer;
+  color: #999; border-bottom: 2px solid transparent; transition: all 0.2s;
+  background: none; border-top: none; border-left: none; border-right: none;
+}
+.demo-tab:hover { color: #666; }
+.demo-tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; }
+.history-item {
+  padding: 12px 14px; border-bottom: 1px solid #eee; cursor: pointer; transition: background 0.15s;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.history-item:hover { background: #f7f7f7; }
+.history-item .date { font-size: 12px; color: #999; }
+.history-item .preview { font-size: 14px; color: #1a1a1a; flex: 1; margin: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-item .del { font-size: 16px; cursor: pointer; color: #ccc; padding: 4px; }
+.history-item .del:hover { color: #e53e3e; }
+.empty-state { text-align: center; padding: 40px 20px; color: #bbb; font-size: 14px; }
+.empty-state .icon { font-size: 40px; display: block; margin-bottom: 8px; }
+.toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
+.toolbar .btn-outline { flex: 1; min-width: 0; }
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.modal { background: #fff; border-radius: 16px; padding: 24px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto; }
+.modal h3 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+.modal textarea { height: 200px; }
+.modal .btn-group { margin-top: 12px; }
+.modal-close {
+  position: absolute; top: 16px; right: 16px; font-size: 24px; cursor: pointer; color: #999;
+  background: none; border: none;
+}
+.input-wrapper { position: relative; }
+.mic-btn {
+  position: absolute; right: 10px; bottom: 12px; width: 40px; height: 40px;
+  border-radius: 50%; border: none; cursor: pointer; font-size: 18px;
+  background: #f0f0f0; color: #666; transition: all 0.2s; display: flex;
+  align-items: center; justify-content: center; z-index: 2;
+}
+.mic-btn:hover { background: #e0e0e0; }
+.mic-btn.recording { background: #e53e3e; color: #fff; animation: micPulse 1s infinite; }
+@keyframes micPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@media (max-width:480px) {
+  header { padding: 36px 16px 28px; }
+  header h1 { font-size: 24px; }
+  .container { padding: 16px; }
+  .toolbar .btn-outline { font-size: 12px; padding: 8px 10px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">🐰</span>
+  <h1>脑子理清器</h1>
+  <p>把脑子里的一团乱麻，变成可执行的计划</p>
+</header>
+
+<div class="container">
+
+
+  <!-- ====== 输入区 ====== -->
+  <div id="modeDirect">
+    <div class="section">
+      <div class="label">✏️ 写下你的想法</div>
+      <div class="input-wrapper">
+        <textarea id="thoughtInput" rows="6" placeholder="把脑子里想的全写出来，不用管顺序和逻辑…&#10;&#10;比如：&#10;想学 AI 但不知道从哪开始&#10;店里会员系统需要升级&#10;跟合伙人的分工一直没理清楚&#10;每天的时间都不够用"></textarea>
+        <button class="mic-btn" id="micBtn" title="语音输入">🎤</button>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+      <button class="btn" id="btnClarify">🧠 帮我理清</button>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:6px;align-items:center;">
+      <button class="btn-outline btn-sm" id="btnDemo" style="flex:1;">👀 看演示</button>
+      <button class="btn-outline btn-sm" id="btnToggleApi" style="flex:none;font-size:12px;">🔑 API</button>
+    </div>
+    <div id="apiConfigArea" class="hidden" style="margin-top:10px;padding:14px;background:#f7f7f7;border-radius:12px;">
+      <div style="font-size:13px;font-weight:600;margin-bottom:6px;">🔑 DeepSeek API Key</div>
+      <div style="font-size:12px;color:#888;margin-bottom:8px;">
+        去 <a href="https://platform.deepseek.com" target="_blank" style="color:#1a1a1a;">platform.deepseek.com</a> 注册领取（送 500 万 tokens）<br>
+        填写后点「帮我理清」将使用真实 AI 分析，否则使用本地关键词分类。
+      </div>
+      <div style="display:flex;gap:6px;">
+        <input type="password" id="apiKeyInput" placeholder="sk-xxxxxxxxxxxxxxxxxxxx" style="flex:1;padding:10px 12px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:14px;outline:none;">
+        <button class="btn-outline btn-sm" id="btnSaveApiKey" style="width:auto;flex-shrink:0;">保存</button>
+      </div>
+      <div id="apiStatus" style="font-size:12px;color:#888;margin-top:6px;"></div>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  <!-- ====== 结果区（所有模式共用） ====== -->
+  <div id="resultArea" class="hidden">
+    <div class="label" style="margin-bottom:6px;">📊 完整报告</div>
+    <div class="demo-tabs" id="tabs">
+      <button class="demo-tab active" data-tab="category">📂 分类</button>
+      <button class="demo-tab" data-tab="action">✅ 行动清单</button>
+      <button class="demo-tab" data-tab="roadmap">🗺️ 落地规划</button>
+    </div>
+
+    <div id="tabCategory" class="section tab-content"></div>
+    <div id="tabAction" class="section tab-content hidden"></div>
+    <div id="tabRoadmap" class="section tab-content hidden"></div>
+
+    <div class="toolbar" id="toolbar">
+      <button class="btn-outline btn-sm" id="btnReclassify">🔄 重新分类</button>
+      <button class="btn-outline btn-sm" id="btnExportPDF">📄 PDF</button>
+      <button class="btn-outline btn-sm" id="btnExportExcel">📊 Excel</button>
+      <button class="btn-outline btn-sm" id="btnExportText">📝 文本</button>
+      <button class="btn-outline btn-sm" id="btnPasteData">📋 粘贴数据</button>
+      <button class="btn-outline btn-sm" id="btnNewSession">✖ 新记录</button>
+    </div>
+
+    <div id="reclassifyArea" class="hidden" style="margin-top:12px;">
+      <textarea id="reclassifyInput" rows="2" placeholder="输入新的分类角度，比如：按紧急程度、按项目、按领域…"></textarea>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="btn-outline btn-sm" id="btnReclassifyCancel" style="flex:1;">取消</button>
+        <button class="btn btn-sm" id="btnReclassifySubmit" style="flex:2;">重新分类</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 历史记录 -->
+  <div class="section" style="margin-top:20px;border-top:1px solid #eee;padding-top:20px;">
+    <div class="label">📜 历史记录</div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- 粘贴数据弹窗 -->
+<div id="pasteModal" class="modal-overlay hidden">
+  <div class="modal" style="position:relative;">
+    <button class="modal-close" id="modalClose" style="position:absolute;top:12px;right:16px;font-size:22px;background:none;border:none;cursor:pointer;color:#999;">✕</button>
+    <h3>📋 粘贴 JSON 数据</h3>
+    <p style="font-size:13px;color:#888;margin-bottom:12px;">把 Bot 返回的 JSON 数据粘贴到这里，自动渲染</p>
+    <textarea id="pasteInput" placeholder='{\n  "categoryResult": {...},\n  "actionResult": {...},\n  "roadmapResult": {...}\n}'></textarea>
+    <div class="btn-group" style="margin-top:12px;">
+      <button class="btn-outline btn-sm" id="pasteCancel" style="flex:1;">取消</button>
+      <button class="btn btn-sm" id="pasteConfirm" style="flex:2;">渲染</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== 演示数据 ======
+const DEMO_DATA = {
+  categoryResult: {
+    categories: [
+      { name: "问题", summary: "时间管理混乱，核心业务方向不清晰", items: ["每天时间不够用，经常被杂事打断", "跟合伙人的分工一直没理清楚，重复工作多", "会员系统的技术方案选型拖了 2 个月没定"] },
+      { name: "原因", summary: "缺少优先级意识和决策框架", items: ["没有区分重要和紧急，什么事都接", "合伙前没有明确分工协议，靠默契在撑", "对技术方案了解不够，怕选错所以迟迟不决定"] },
+      { name: "解法", summary: "建立优先级系统 + 明确分工 + 设定决策期限", items: ["每天早上先列 3 件最重要的事，其余放后面", "下周跟合伙人正式坐下来，把分工文档写清楚", "给技术选型设一个截止日（本周五），到时必须定"] }
+    ]
+  },
+  actionResult: {
+    actions: {
+      today: [
+        { content: "列出今天最重要的 3 件事，贴在电脑前", time: "10 分钟" },
+        { content: "约合伙人周五的时间，说清要谈分工", time: "5 分钟" }
+      ],
+      wait: [
+        { content: "调研会员系统的 2 个候选方案，列优缺点对比", time: "2 小时" },
+        { content: "把常用的杂事归类，看哪些可以外包或自动化", time: "1 小时" }
+      ],
+      later: [
+        { content: "学习 AI 相关课程，系统提升认知", time: "长期" },
+        { content: "优化店铺流程，提升运营效率", time: "2 周后" }
+      ]
+    }
+  },
+  roadmapResult: {
+    plan: {
+      title: "30 天效率提升计划",
+      phases: [
+        {
+          name: "第一阶段：理清优先级",
+          timeline: "第 1-3 天",
+          steps: [
+            { day: "Day 1", task: "做时间审计", detail: "记录今天每件事花了多少时间，找出最大的时间黑洞", duration: "全天", output: "时间记录表" },
+            { day: "Day 2", task: "确定核心目标", detail: "想清楚今年最重要的 1-2 个目标，其他都是次要的", duration: "1 小时", output: "目标清单" },
+            { day: "Day 3", task: "建立每日三件事习惯", detail: "每天早上列 3 件最重要的事，做完才算一天结束", duration: "10 分钟/天", output: "每日三件事清单" }
+          ]
+        },
+        {
+          name: "第二阶段：解决核心问题",
+          timeline: "第 4-10 天",
+          steps: [
+            { day: "Day 4-5", task: "合伙人分工会议", detail: "正式坐下来，把各自的职责、决策权、利益分配写清楚", duration: "2 小时", output: "分工协议文档" },
+            { day: "Day 6-7", task: "技术方案决策", detail: "列出 2 个候选方案的优缺点，选一个定下来", duration: "3 小时", output: "技术选型对比表" },
+            { day: "Day 8-10", task: "杂事归类清理", detail: "把日常杂事分类：自己做/外包/自动化/不做", duration: "2 小时", output: "杂事处理清单" }
+          ]
+        },
+        {
+          name: "第三阶段：建立系统",
+          timeline: "第 11-30 天",
+          steps: [
+            { day: "第 2 周", task: "执行新流程", detail: "按照新的优先级系统和分工方式运行，记录问题", duration: "持续", output: "运行记录" },
+            { day: "第 3 周", task: "回顾并调整", detail: "检查哪些地方执行不畅，调整优化", duration: "1 小时", output: "优化方案" },
+            { day: "第 4 周", task: "形成习惯", detail: "新流程已经变成日常习惯，回顾这 30 天的变化", duration: "30 分钟", output: "30 天总结" }
+          ]
+        }
+      ]
+    }
+  }
+};
+
+let currentData = null;
+let currentSessionId = null;
+
+// ====== 保存 / 加载 ======
+function saveHistory(data) {
+  let history = [];
+  try { history = JSON.parse(localStorage.getItem('brain_history')) || []; } catch {}
+  const entry = {
+    id: Date.now().toString(36),
+    date: new Date().toLocaleString('zh-CN'),
+    preview: (data.rawInput || '').substring(0, 40),
+    data: data
+  };
+  history.unshift(entry);
+  if (history.length > 20) history = history.slice(0, 20);
+  localStorage.setItem('brain_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem('brain_history')) || []; } catch { return []; }
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  const history = loadHistory();
+  if (!history.length) {
+    el.innerHTML = '<div class="empty-state"><span class="icon">📜</span>还没有记录</div>';
+    return;
+  }
+  el.innerHTML = history.map((h, idx) =>
+    `<div class="history-item" data-idx="${idx}">
+      <span class="date">${h.date}</span>
+      <span class="preview">${h.preview || '（无标题）'}</span>
+      <span class="del" data-idx="${idx}">✕</span>
+    </div>`
+  ).join('');
+  el.querySelectorAll('.history-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      if (e.target.classList.contains('del')) return;
+      const idx = parseInt(item.dataset.idx);
+      const history = loadHistory();
+      if (history[idx]) loadSession(history[idx].data);
+    });
+  });
+  el.querySelectorAll('.del').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.idx);
+      let history = loadHistory();
+      history.splice(idx, 1);
+      localStorage.setItem('brain_history', JSON.stringify(history));
+      renderHistory();
+    });
+  });
+}
+
+function loadSession(data) {
+  currentData = JSON.parse(JSON.stringify(data));
+  renderResults();
+  document.getElementById('resultArea').classList.remove('hidden');
+  document.getElementById('thoughtInput').value = data.rawInput || '';
+  window.scrollTo({ top: document.getElementById('resultArea').offsetTop - 20, behavior: 'smooth' });
+}
+
+function getCheckedSteps() {
+  try { return JSON.parse(localStorage.getItem('brain_checked')) || {}; } catch { return {}; }
+}
+
+function saveCheckedSteps(obj) {
+  localStorage.setItem('brain_checked', JSON.stringify(obj));
+}
+
+// ====== AI 分类（关键词模拟） ======
+function classifyThoughts(text) {
+  const cats = { problems: [], causes: [], solutions: [] };
+  const sentences = text.split(/[。！？\n;；,，]/).filter(s => s.trim().length > 3);
+  if (!sentences.length) { sentences.push(text); }
+
+  const pKw = ['问题', '困扰', '烦', '麻烦', '难', '缺', '不行', '不好', '不会', '不懂', '不知道', '怎么办', '怎么', '头疼', '焦虑', '担心', '来不及', '不够', '太乱', '太忙'];
+  const cKw = ['原因', '因为', '所以', '导致', '根源', '本质', '其实', '背后', '在于', '由于', '源于'];
+  const sKw = ['想', '要', '打算', '可以', '试试', '应该', '需要', '解决', '做', '搞', '学', '提升', '改善', '优化', '建立', '开始', '继续'];
+
+  sentences.forEach(s => {
+    const t = s.trim();
+    const ps = pKw.filter(k => t.includes(k)).length;
+    const cs = cKw.filter(k => t.includes(k)).length;
+    const ss = sKw.filter(k => t.includes(k)).length;
+
+    if (ps >= cs && ps >= ss && ps > 0) cats.problems.push(t);
+    else if (cs > ps && cs >= ss) cats.causes.push(t);
+    else if (ss > ps && ss > cs) cats.solutions.push(t);
+    else cats.problems.push(t);
+  });
+
+  return {
+    categories: [
+      { name: "问题", summary: cats.problems.slice(0, 5).join("；") || "待识别", items: cats.problems.slice(0, 8) },
+      { name: "原因", summary: cats.causes.slice(0, 3).join("；") || "待识别", items: cats.causes.slice(0, 6) },
+      { name: "解法", summary: cats.solutions.slice(0, 3).join("；") || "待识别", items: cats.solutions.slice(0, 6) }
+    ]
+  };
+}
+
+function generateActions(categories) {
+  const allItems = categories.flatMap(c => c.items || []);
+  return {
+    today: allItems.filter((_, i) => i < 2).map(item => ({ content: item, time: "1-2 小时" })),
+    wait: allItems.filter((_, i) => i >= 2 && i < 4).map(item => ({ content: item, time: "2-4 小时" })),
+    later: allItems.filter((_, i) => i >= 4).map(item => ({ content: item, time: "待定" }))
+  };
+}
+
+function generateRoadmap(categories) {
+  const allItems = categories.flatMap(c => c.items || []);
+  return {
+    plan: {
+      title: "行动规划",
+      phases: [
+        { name: "紧急处理", timeline: "第 1-2 天", steps: (allItems.slice(0, 2) || ["梳理问题"]).map((item, i) => ({
+          day: `Day ${i+1}`,
+          task: typeof item === 'string' ? item : item.content || item,
+          detail: "集中精力处理最紧迫的事项",
+          duration: "1-2 小时",
+          output: "完成标记"
+        })) },
+        { name: "系统推进", timeline: "第 3-7 天", steps: (allItems.slice(2, 5) || ["持续推进"]).map((item, i) => ({
+          day: `Day ${i+3}`,
+          task: typeof item === 'string' ? item : item.content || item,
+          detail: "稳步推进，记录进展",
+          duration: "2-3 小时",
+          output: "进展记录"
+        })) },
+        { name: "巩固习惯", timeline: "第 2-4 周", steps: [
+          { day: "第 2 周", task: "回顾并调整", detail: "检查执行情况，优化流程", duration: "1 小时", output: "优化方案" },
+          { day: "第 3-4 周", task: "形成习惯", detail: "新流程变成日常习惯", duration: "30 分钟", output: "总结" }
+        ]}
+      ]
+    }
+  };
+}
+
+// ====== 渲染 ======
+function renderResults() {
+  if (!currentData) return;
+  renderCategory();
+  renderAction();
+  renderRoadmap();
+  updateProgress();
+}
+
+function renderCategory() {
+  const el = document.getElementById('tabCategory');
+  const cats = currentData.categoryResult?.categories;
+  if (!cats || !cats.length) { el.innerHTML = '<div class="empty-state">暂无分类数据</div>'; return; }
+  el.innerHTML = cats.map(c => `
+    <div class="card cat-section">
+      <div class="cat-header">${c.name}</div>
+      <div class="cat-summary">${c.summary || ''}</div>
+      <ul class="cat-items">${(c.items||[]).map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+}
+
+function renderAction() {
+  const el = document.getElementById('tabAction');
+  const acts = currentData.actionResult?.actions;
+  if (!acts) { el.innerHTML = '<div class="empty-state">暂无行动清单</div>'; return; }
+  const cols = [
+    { key: 'today', label: '✅ 今天能做' },
+    { key: 'wait', label: '⏳ 暂时不能做' },
+    { key: 'later', label: '📌 以后再做' }
+  ];
+  el.innerHTML = cols.map(col => `
+    <div class="action-col">
+      <h4>${col.label}</h4>
+      ${(acts[col.key]||[]).map(i => `<div class="action-item"><span>${esc(i.content||'')}</span><span class="time">${esc(i.time||'')}</span></div>`).join('')}
+      ${(acts[col.key]||[]).length === 0 ? '<div style="font-size:13px;color:#bbb;padding:8px;">暂无</div>' : ''}
+    </div>
+  `).join('');
+}
+
+function renderRoadmap() {
+  const el = document.getElementById('tabRoadmap');
+  const plan = currentData.roadmapResult?.plan;
+  if (!plan) { el.innerHTML = '<div class="empty-state">暂无落地规划</div>'; return; }
+  const checked = getCheckedSteps();
+  const allSteps = plan.phases.flatMap(p => p.steps || []);
+  const doneCount = allSteps.filter(s => checked[s.day + s.task]).length;
+  const totalCount = allSteps.length || 1;
+  const pct = Math.round((doneCount / totalCount) * 100);
+
+  let html = `<div class="card"><div style="font-size:16px;font-weight:700;margin-bottom:4px;">${esc(plan.title)}</div>`;
+  html += `<div class="progress-bar"><div class="fill" style="width:${pct}%"></div></div>`;
+  html += `<div class="progress-text">${doneCount}/${totalCount} 已完成 (${pct}%)</div></div>`;
+
+  html += plan.phases.map(p => `
+    <div class="phase card">
+      <div class="phase-title">${esc(p.name)}</div>
+      <div class="phase-timeline">${esc(p.timeline||'')}</div>
+      ${(p.steps||[]).map(s => {
+        const key = s.day + s.task;
+        const isChecked = checked[key] || false;
+        return `<div class="step-item ${isChecked ? 'done' : ''}">
+          <input type="checkbox" data-key="${key}" ${isChecked ? 'checked' : ''}>
+          <div class="step-body">
+            <div class="step-day">${esc(s.day||'')}</div>
+            <div class="step-task">${esc(s.task||'')}</div>
+            <div class="step-detail">${esc(s.detail||'')}</div>
+            <div class="step-meta">
+              <span class="meta">⏱ ${esc(s.duration||'')}</span>
+              <span class="meta">📎 ${esc(s.output||'')}</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `).join('');
+  el.innerHTML = html;
+
+  el.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const checked2 = getCheckedSteps();
+      if (cb.checked) checked2[cb.dataset.key] = true;
+      else delete checked2[cb.dataset.key];
+      saveCheckedSteps(checked2);
+      renderRoadmap();
+    });
+  });
+}
+
+function updateProgress() {
+  // called from renderRoadmap already
+}
+
+// ====== 语音输入 ======
+let recognition = null;
+let isRecording = false;
+
+function initSpeech() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('micBtn').style.display = 'none';
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.lang = 'zh-CN';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onresult = (e) => {
+    const ta = document.getElementById('thoughtInput');
+    let transcript = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      transcript += e.results[i][0].transcript;
+    }
+    ta.value = ta.value + transcript;
+    ta.scrollTop = ta.scrollHeight;
+  };
+
+  recognition.onerror = () => { stopRecording(); };
+  recognition.onend = () => { if (isRecording) recognition.start(); };
+}
+
+function toggleRecording() {
+  if (!recognition) { initSpeech(); if (!recognition) { alert('你的浏览器不支持语音输入，请用 Chrome 或 Edge'); return; } }
+  const btn = document.getElementById('micBtn');
+  if (isRecording) { stopRecording(); }
+  else { startRecording(); }
+}
+
+function startRecording() {
+  try {
+    recognition.start();
+    isRecording = true;
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('micBtn').textContent = '⏹';
+    document.getElementById('micBtn').title = '点击停止录音';
+  } catch (e) { /* already started */ }
+}
+
+function stopRecording() {
+  try { recognition.stop(); } catch(e) {}
+  isRecording = false;
+  document.getElementById('micBtn').classList.remove('recording');
+  document.getElementById('micBtn').textContent = '🎤';
+  document.getElementById('micBtn').title = '语音输入';
+}
+
+// ====== 事件绑定 ======
+document.addEventListener('DOMContentLoaded', () => {
+  renderHistory();
+
+  document.getElementById('btnClarify').addEventListener('click', handleClarify);
+  document.getElementById('btnDemo').addEventListener('click', loadDemo);
+
+  // Tabs
+  document.querySelectorAll('.demo-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.demo-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab' + tab.dataset.tab.charAt(0).toUpperCase() + tab.dataset.tab.slice(1)).classList.remove('hidden');
+    });
+  });
+
+  document.getElementById('btnReclassify').addEventListener('click', () => {
+    document.getElementById('reclassifyArea').classList.toggle('hidden');
+  });
+  document.getElementById('btnReclassifyCancel').addEventListener('click', () => {
+    document.getElementById('reclassifyArea').classList.add('hidden');
+  });
+  document.getElementById('btnReclassifySubmit').addEventListener('click', handleReclassify);
+
+  document.getElementById('btnExportPDF').addEventListener('click', exportPDF);
+  document.getElementById('btnExportExcel').addEventListener('click', exportExcel);
+  document.getElementById('btnExportText').addEventListener('click', exportText);
+  document.getElementById('btnPasteData').addEventListener('click', () => {
+    document.getElementById('pasteModal').classList.remove('hidden');
+  });
+  document.getElementById('btnNewSession').addEventListener('click', newSession);
+
+  // Paste modal
+  document.getElementById('modalClose').addEventListener('click', () => document.getElementById('pasteModal').classList.add('hidden'));
+  document.getElementById('pasteCancel').addEventListener('click', () => document.getElementById('pasteModal').classList.add('hidden'));
+  document.getElementById('pasteConfirm').addEventListener('click', handlePaste);
+  document.getElementById('pasteModal').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('pasteModal')) document.getElementById('pasteModal').classList.add('hidden');
+  });
+
+  // Ctrl+Enter shortcut
+  document.getElementById('thoughtInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.metaKey) handleClarify();
+  });
+
+  // API 配置
+  document.getElementById('btnToggleApi').addEventListener('click', () => {
+    document.getElementById('apiConfigArea').classList.toggle('hidden');
+  });
+  document.getElementById('btnSaveApiKey').addEventListener('click', () => {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    if (key) {
+      localStorage.setItem('deepseek_key', key);
+      document.getElementById('apiStatus').textContent = '✅ 已保存';
+      document.getElementById('apiStatus').style.color = '#2f855a';
+      document.getElementById('apiConfigArea').classList.add('hidden');
+    } else {
+      localStorage.removeItem('deepseek_key');
+      document.getElementById('apiStatus').textContent = '已清除';
+    }
+  });
+  const savedKey = localStorage.getItem('deepseek_key');
+  if (savedKey) {
+    document.getElementById('apiKeyInput').value = savedKey;
+    document.getElementById('apiStatus').textContent = '✅ API 已配置';
+    document.getElementById('apiStatus').style.color = '#2f855a';
+  }
+
+  // 语音输入
+  const micBtn = document.getElementById('micBtn');
+  if (micBtn) {
+    micBtn.addEventListener('click', toggleRecording);
+    initSpeech();
+  }
+
+  // 模式切换（保留未使用；可扩展）
+});
+
+function esc(s) { return s || ''; }
+
+async function callDeepSeek(text) {
+  const key = localStorage.getItem('deepseek_key');
+  if (!key) return null;
+  const systemPrompt = `你是「脑子理清器」，一个AI思维整理助手。帮用户把脑子里一团乱麻的想法理成清晰的结构。
+
+每次回复按以下步骤：
+1. 共情（1-2句话）
+2. 列出5个核心问题
+3. 分析5个深层原因
+4. 给出5个可行解法
+5. 行动清单（今天能做的/暂时不能做的/以后要做的）
+6. 14天落地规划
+
+在文字回复的最后，直接输出以下JSON（不要代码块标记，直接花括号开头）：
+{"problems":[{"问题":"...","原因":"...","解法":"..."}],"actions":{"today":["..."],"later":["..."],"future":["..."]},"plan_14days":[{"day":"...","task":"...","time":"...","output":"..."}]}`;
+
+  try {
+    const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: '我的想法：' + text }
+        ],
+        stream: false,
+        max_tokens: 4096
+      })
+    });
+    if (!resp.ok) { const e = await resp.json(); throw new Error(e.error?.message || 'API 请求失败'); }
+    const data = await resp.json();
+    const reply = data.choices[0].message.content;
+    // 提取 JSON
+    const jsonMatch = reply.match(/\{[\s\S]*"problems"[\s\S]*"plan_14days"[\s\S]*\}/);
+    if (jsonMatch) {
+      try {
+        const botJson = JSON.parse(jsonMatch[0]);
+        return convertBotFormat(botJson);
+      } catch {}
+    }
+    // JSON 提取失败，返回 null 走本地
+    return null;
+  } catch (e) {
+    alert('DeepSeek API 调用失败：' + e.message + '\n\n将使用本地关键词分类');
+    return null;
+  }
+}
+
+async function handleClarify() {
+  const text = document.getElementById('thoughtInput').value.trim();
+  if (text.length < 3) { alert('写点你的想法再理清 ☕'); return; }
+
+  const hasApiKey = !!localStorage.getItem('deepseek_key');
+
+  if (hasApiKey) {
+    document.getElementById('btnClarify').textContent = '⏳ AI 分析中...';
+    document.getElementById('btnClarify').disabled = true;
+    const result = await callDeepSeek(text);
+    document.getElementById('btnClarify').textContent = '🧠 帮我理清';
+    document.getElementById('btnClarify').disabled = false;
+    if (result) {
+      currentData = { rawInput: text, ...result };
+      document.querySelector('.demo-tab[data-tab="category"]').click();
+      document.getElementById('resultArea').classList.remove('hidden');
+      renderResults();
+      saveHistory(currentData);
+      window.scrollTo({ top: document.getElementById('resultArea').offsetTop - 20, behavior: 'smooth' });
+      return;
+    }
+  }
+
+  const cats = classifyThoughts(text);
+  const catResult = { categories: cats.categories };
+  const actResult = { actions: generateActions(cats.categories) };
+  const roadResult = { plan: generateRoadmap(cats.categories) };
+
+  currentData = {
+    rawInput: text,
+    categoryResult: catResult,
+    actionResult: actResult,
+    roadmapResult: roadResult
+  };
+
+  document.querySelector('.demo-tab[data-tab="category"]').click();
+  document.getElementById('resultArea').classList.remove('hidden');
+  renderResults();
+  saveHistory(currentData);
+  window.scrollTo({ top: document.getElementById('resultArea').offsetTop - 20, behavior: 'smooth' });
+}
+
+function loadDemo() {
+  currentData = JSON.parse(JSON.stringify(DEMO_DATA));
+  currentData.rawInput = '最近脑子很乱，每天时间不够用，跟合伙人分工不清楚，会员系统方案一直定不下来。想学 AI 但不知道从哪开始。';
+  document.getElementById('thoughtInput').value = currentData.rawInput;
+
+  document.querySelector('.demo-tab[data-tab="category"]').click();
+  document.getElementById('resultArea').classList.remove('hidden');
+  renderResults();
+  saveHistory(currentData);
+  window.scrollTo({ top: document.getElementById('resultArea').offsetTop - 20, behavior: 'smooth' });
+}
+
+function handleReclassify() {
+  const angle = document.getElementById('reclassifyInput').value.trim();
+  if (!angle) { alert('输入新的分类角度'); return; }
+
+  if (currentData?.categoryResult?.categories) {
+    const items = currentData.categoryResult.categories.flatMap(c => c.items || []);
+    const half = Math.ceil(items.length / 2);
+    currentData.categoryResult.categories = [
+      { name: angle + "·方向一", summary: "按" + angle + "分类的第一组", items: items.slice(0, half) },
+      { name: angle + "·方向二", summary: "按" + angle + "分类的第二组", items: items.slice(half) }
+    ];
+    renderCategory();
+    document.getElementById('reclassifyArea').classList.add('hidden');
+    document.getElementById('reclassifyInput').value = '';
+  }
+}
+
+function convertBotFormat(data) {
+  // 自动识别 Bot 格式 {problems, actions, plan_14days}
+  if (data.problems && Array.isArray(data.problems)) {
+    const problems = [], causes = [], solutions = [];
+    data.problems.forEach(p => {
+      if (p['问题']) problems.push(p['问题']);
+      if (p['原因']) causes.push(p['原因']);
+      if (p['解法']) solutions.push(p['解法']);
+    });
+    const acts = data.actions || {};
+    const today = (acts.today||[]).map(i => typeof i === 'string' ? {content: i, time: '—'} : i);
+    const wait = (acts.later||[]).map(i => typeof i === 'string' ? {content: i, time: '—'} : i);
+    const later = (acts.future||[]).map(i => typeof i === 'string' ? {content: i, time: '—'} : i);
+
+    const planTitle = '14 天落地规划';
+    const planItems = (data.plan_14days||[]).map(i => ({
+      day: i.day || '', task: i.task || '', detail: i.task || '',
+      duration: i.time || '', output: i.output || ''
+    }));
+    const half = Math.ceil(planItems.length / 2);
+
+    return {
+      categoryResult: { categories: [
+        { name: "问题", summary: problems.slice(0,3).join('；'), items: problems },
+        { name: "原因", summary: causes.slice(0,3).join('；'), items: causes },
+        { name: "解法", summary: solutions.slice(0,3).join('；'), items: solutions }
+      ]},
+      actionResult: { actions: { today, wait, later }},
+      roadmapResult: { plan: {
+        title: planTitle,
+        phases: [
+          { name: "第一阶段", timeline: "第 1-7 天", steps: planItems.slice(0, half) },
+          { name: "第二阶段", timeline: "第 8-14 天", steps: planItems.slice(half) }
+        ]
+      }}
+    };
+  }
+  return null;
+}
+
+function handlePaste() {
+  const raw = document.getElementById('pasteInput').value.trim();
+  if (!raw) { alert('粘贴 JSON 数据'); return; }
+  try {
+    let data = JSON.parse(raw);
+    // 尝试转换 Bot 格式
+    const converted = convertBotFormat(data);
+    if (converted) data = converted;
+
+    if (data.categoryResult || data.actionResult || data.roadmapResult) {
+      currentData = { rawInput: currentData?.rawInput || '(粘贴导入)', ...data };
+      document.querySelector('.demo-tab[data-tab="category"]').click();
+      document.getElementById('resultArea').classList.remove('hidden');
+      renderResults();
+      saveHistory(currentData);
+      document.getElementById('pasteModal').classList.add('hidden');
+      document.getElementById('pasteInput').value = '';
+    } else {
+      alert('JSON 格式不匹配。支持两种格式：\n1. {categoryResult, actionResult, roadmapResult}\n2. {problems, actions, plan_14days}（Bot 格式）');
+    }
+  } catch (e) {
+    alert('JSON 格式错误：' + e.message);
+  }
+}
+
+function newSession() {
+  if (isRecording) stopRecording();
+  if (currentData && !confirm('当前内容将丢失，确定新建？')) return;
+  currentData = null;
+  document.getElementById('resultArea').classList.add('hidden');
+  document.getElementById('thoughtInput').value = '';
+  document.getElementById('reclassifyInput').value = '';
+  document.getElementById('reclassifyArea').classList.add('hidden');
+  document.getElementById('thoughtInput').focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ====== 导出 ======
+function exportPDF() {
+  if (!currentData) { alert('没有可导出的数据'); return; }
+
+  const cats = currentData.categoryResult?.categories || [];
+  const acts = currentData.actionResult?.actions || {};
+  const plan = currentData.roadmapResult?.plan;
+  const labels = { today: '今天就能做', wait: '暂时不能做', later: '以后再做' };
+
+  const s = v => (v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  let totalItems = 0;
+  const catHtml = cats.map(c => {
+    const items = c.items || [];
+    totalItems += items.length;
+    return `<div class="cat">
+      <div class="cat-hdr">${s(c.name)} <span class="badge">${items.length}项</span></div>
+      <div class="cat-desc">${s(c.summary||'')}</div>
+      ${items.length ? '<ul>' + items.map(i => `<li>${s(i)}</li>`).join('') + '</ul>' : '<div class="empty">暂无</div>'}
+    </div>`;
+  }).join('');
+
+  let actTotal = 0;
+  const actHtml = Object.entries(acts).map(([k, v]) => {
+    if (!v || !v.length) return '';
+    actTotal += v.length;
+    return `<div class="act-grp">
+      <div class="act-hdr">${s(labels[k]||k)} <span class="badge">${v.length}件</span></div>
+      ${v.map((i, idx) => `<div class="act-item">
+        <span class="act-num">${idx+1}</span>
+        <span class="act-txt">${s(i.content||'')}</span>
+        <span class="act-time">⏱ ${s(i.time||'')}</span>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+
+  let stepTotal = 0;
+  const roadHtml = plan ? (plan.phases||[]).map(p => {
+    const steps = p.steps || [];
+    stepTotal += steps.length;
+    return `<div class="phase">
+      <div class="phase-hdr">${s(p.name)} <span class="badge">${steps.length}步</span></div>
+      <div class="phase-tl">📅 ${s(p.timeline||'')}</div>
+      ${steps.map(s => `<div class="step">
+        <div class="step-hdr"><span class="step-day">${s.day||''}</span> ${s.task||''}</div>
+        <div class="step-detail">${s.detail||''}</div>
+        <div class="step-meta">⏳ ${s.duration||'—'} &nbsp;|&nbsp; 📎 ${s.output||'—'}</div>
+      </div>`).join('')}
+    </div>`;
+  }).join('') : '';
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+  @page { margin: 18mm 14mm; }
+  body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #1a1a1a; max-width: 780px; margin: 0 auto; padding: 24px; font-size: 13px; line-height: 1.7; }
+  h1 { font-size: 24px; text-align: center; letter-spacing: 2px; margin-bottom: 2px; }
+  .sub { text-align: center; color: #999; font-size: 12px; margin-bottom: 6px; }
+  .ts { text-align: center; color: #aaa; font-size: 11px; margin-bottom: 28px; }
+  .divider { border: none; border-top: 2px solid #1a1a1a; margin: 20px 0; }
+  .sec { margin-bottom: 28px; }
+  .sec-hdr { font-size: 17px; font-weight: 700; padding-bottom: 4px; border-bottom: 2px solid #1a1a1a; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .sec-hdr .cnt { font-size: 12px; font-weight: 400; color: #999; margin-left: auto; }
+  .raw-text { background: #f5f5f5; border-radius: 8px; padding: 14px 16px; font-size: 13px; line-height: 1.8; color: #333; white-space: pre-wrap; }
+
+  .cat { margin-bottom: 18px; }
+  .cat-hdr { font-weight: 700; font-size: 14px; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+  .badge { display: inline-block; background: #1a1a1a; color: #fff; font-size: 10px; padding: 0 7px; border-radius: 10px; line-height: 18px; font-weight: 500; }
+  .cat-desc { color: #666; font-size: 12px; margin-bottom: 6px; }
+  ul { margin: 4px 0 0 18px; padding: 0; }
+  li { margin-bottom: 3px; }
+  .empty { color: #ccc; font-size: 12px; padding: 4px 0; }
+
+  .act-grp { margin-bottom: 16px; }
+  .act-hdr { font-weight: 700; font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .act-item { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; border-bottom: 1px dashed #eee; }
+  .act-item:last-child { border-bottom: none; }
+  .act-num { width: 20px; height: 20px; border-radius: 50%; background: #1a1a1a; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .act-txt { flex: 1; }
+  .act-time { color: #999; font-size: 12px; white-space: nowrap; }
+
+  .phase { margin-bottom: 20px; page-break-inside: avoid; }
+  .phase-hdr { font-weight: 700; font-size: 14px; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+  .phase-tl { color: #888; font-size: 12px; margin-bottom: 8px; }
+  .step { padding: 8px 0; border-bottom: 1px dashed #eee; }
+  .step:last-child { border-bottom: none; }
+  .step-hdr { font-weight: 600; font-size: 13px; }
+  .step-day { color: #1a1a1a; background: #f0f0f0; border-radius: 4px; padding: 0 6px; font-weight: 600; }
+  .step-detail { color: #555; font-size: 12px; margin: 1px 0 2px; }
+  .step-meta { color: #999; font-size: 11px; }
+
+  .summary { background: #f5f5f5; border-radius: 8px; padding: 14px 18px; text-align: center; font-size: 13px; line-height: 1.8; }
+  .footer { text-align: center; color: #aaa; font-size: 11px; margin-top: 28px; padding-top: 14px; border-top: 1px solid #eee; }
+</style>
+</head><body>
+<h1>🧠 脑子理清器</h1>
+<div class="sub">清理报告</div>
+<div class="ts">${new Date().toLocaleString('zh-CN')}</div>
+<hr class="divider">
+
+<div class="sec">
+  <div class="sec-hdr">📝 原始想法</div>
+  <div class="raw-text">${s(currentData.rawInput || '（无）')}</div>
+</div>
+
+${catHtml ? `<div class="sec">
+  <div class="sec-hdr">📂 分类分析 <span class="cnt">共 ${totalItems} 项</span></div>
+  ${catHtml}
+</div>` : ''}
+
+${actHtml ? `<div class="sec">
+  <div class="sec-hdr">✅ 行动清单 <span class="cnt">共 ${actTotal} 件</span></div>
+  ${actHtml}
+</div>` : ''}
+
+${roadHtml ? `<div class="sec">
+  <div class="sec-hdr">🗺️ 落地规划 <span class="cnt">共 ${stepTotal} 步</span></div>
+  ${roadHtml}
+</div>` : ''}
+
+<div class="summary">
+  📊 本次共清理 <strong>${totalItems}</strong> 项问题 · 拆解为 <strong>${actTotal}</strong> 件行动 · 安排 <strong>${stepTotal}</strong> 步计划
+</div>
+
+<div class="footer">
+  🐰 由 脑子理清器 自动生成 &nbsp;·&nbsp; 「先理清楚，再干起来」
+</div>
+</body></html>`;
+
+  const win = window.open('', '_blank');
+  if (!win) { alert('弹窗被拦截，请允许弹出窗口'); return; }
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 400);
+}
+
+function exportExcel() {
+  if (!currentData) { alert('没有可导出的数据'); return; }
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: 分类
+  const cats = currentData.categoryResult?.categories || [];
+  const catRows = cats.flatMap(c => (c.items||[]).map(i => ({ '分类': c.name, '内容': i, '摘要': c.summary || '' })));
+  if (!catRows.length) catRows.push({ '分类': '', '内容': '', '摘要': '' });
+  const ws1 = XLSX.utils.json_to_sheet(catRows);
+  XLSX.utils.book_append_sheet(wb, ws1, '分类结果');
+
+  // Sheet 2: 行动清单
+  const acts = currentData.actionResult?.actions || {};
+  const actRows = Object.entries(acts).flatMap(([k, v]) => (v||[]).map(i => ({ '优先级': k, '任务': i.content||'', '时间': i.time||'' })));
+  const ws2 = XLSX.utils.json_to_sheet(actRows.length ? actRows : [{ '优先级': '', '任务': '', '时间': '' }]);
+  XLSX.utils.book_append_sheet(wb, ws2, '行动清单');
+
+  // Sheet 3: 落地规划
+  const plan = currentData.roadmapResult?.plan;
+  const roadRows = plan?.phases?.flatMap(p => (p.steps||[]).map(s => ({ '阶段': p.name, '时间线': p.timeline||'', '天数': s.day||'', '任务': s.task||'', '详情': s.detail||'', '时长': s.duration||'', '产出': s.output||'' }))) || [{ '阶段': '', '时间线': '', '天数': '', '任务': '', '详情': '', '时长': '', '产出': '' }];
+  const ws3 = XLSX.utils.json_to_sheet(roadRows);
+  XLSX.utils.book_append_sheet(wb, ws3, '落地规划');
+
+  // Sheet 4: 原始想法
+  const ws4 = XLSX.utils.json_to_sheet([{ '原始想法': currentData.rawInput || '' }]);
+  XLSX.utils.book_append_sheet(wb, ws4, '原始想法');
+
+  XLSX.writeFile(wb, '脑子理清器_' + new Date().toISOString().slice(0,10) + '.xlsx');
+}
+
+function exportText() {
+  if (!currentData) { alert('没有可导出的数据'); return; }
+  const pad = '========================================';
+  const lines = [];
+  lines.push(pad);
+  lines.push('  脑子理清器 - 清理报告');
+  lines.push(pad);
+  lines.push('生成时间：' + new Date().toLocaleString('zh-CN'));
+  lines.push('');
+
+  lines.push('--- 原始想法 ---');
+  lines.push(currentData.rawInput || '(无)');
+  lines.push('');
+
+  const cats = currentData.categoryResult?.categories || [];
+  if (cats.length) {
+    lines.push('--- 分类分析 ---');
+    cats.forEach(c => {
+      lines.push(`【${c.name}】 → ${c.summary || ''}`);
+      (c.items||[]).forEach(i => lines.push('  \u2022 ' + i));
+      lines.push('');
+    });
+  }
+
+  const acts = currentData.actionResult?.actions || {};
+  if (Object.keys(acts).length) {
+    lines.push('--- 行动清单 ---');
+    const labels = { today: '今天做', wait: '暂时不能做', later: '以后再做' };
+    Object.entries(acts).forEach(([k, v]) => {
+      if (v && v.length) {
+        lines.push(`【${labels[k] || k}】`);
+        v.forEach(i => lines.push(`  \u2022 ${i.content||''} ⏱${i.time||''}`));
+        lines.push('');
+      }
+    });
+  }
+
+  const plan = currentData.roadmapResult?.plan;
+  if (plan) {
+    lines.push('--- 落地规划 ---');
+    const phases = plan.phases || [];
+    if (phases.length) {
+      phases.forEach(p => {
+        (p.steps||[]).forEach(s => {
+          lines.push(`【${s.day||''}】${s.task||''}`);
+          lines.push(`  目标：${s.detail||''}`);
+          lines.push(`  ⬜ ${s.day||''} | ${s.task||''} | ⏳${s.duration||''} | 📦${s.output||''}`);
+          lines.push('');
+        });
+      });
+    } else {
+      lines.push('📝 AI 返回格式异常，原始内容如下');
+      lines.push('');
+      lines.push('【请重新生成】⏱ 立即');
+      lines.push('  目标：AI 返回格式异常');
+      lines.push('  ⬜ 今日 | 查看原始内容 | ⏳— | 📦—');
+      lines.push('');
+      lines.push('💡 温馨提示：');
+      lines.push('  \u2022 AI返回格式异常，建议重新生成');
+    }
+  }
+
+  lines.push(pad);
+  lines.push('  由 脑子理清器 🐰 自动生成');
+  lines.push('  「先理清楚，再干起来」');
+  lines.push(pad);
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '脑子理清器_报告_' + new Date().toISOString().slice(0,10) + '.txt';
+  a.click(); URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
